@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}职位搜索 - JobSeek Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <!-- 搜索表单 -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-search me-2"></i>
+                    职位搜索
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="jobSearchForm">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="searchKeyword" class="form-label">职位关键词</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="searchKeyword" 
+                                   placeholder="如：Python开发工程师"
+                                   required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="searchLocation" class="form-label">工作地点</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="searchLocation" 
+                                   placeholder="如：北京">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="searchCompany" class="form-label">公司名称</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="searchCompany" 
+                                   placeholder="如：腾讯">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-1"></i>搜索
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 热门搜索 -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h6 class="card-title">
+                    <i class="fas fa-fire me-2 text-danger"></i>
+                    热门搜索
+                </h6>
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-outline-primary btn-sm" onclick="searchByKeyword('Python开发工程师')">
+                        Python开发工程师
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="searchByKeyword('Java开发工程师')">
+                        Java开发工程师
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="searchByKeyword('前端开发工程师')">
+                        前端开发工程师
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="searchByKeyword('产品经理')">
+                        产品经理
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="searchByKeyword('数据分析师')">
+                        数据分析师
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="searchByKeyword('UI设计师')">
+                        UI设计师
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜索结果 -->
+        <div id="jobResults">
+            <!-- 初始状态 -->
+            <div class="text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">开始搜索职位</h5>
+                <p class="text-muted">输入关键词开始搜索您感兴趣的职位</p>
+            </div>
+        </div>
+
+        <!-- 加载状态 -->
+        <div id="loadingState" style="display: none;">
+            <div class="text-center py-5">
+                <div class="loading-spinner mb-3"></div>
+                <p class="text-muted">正在搜索职位...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function searchByKeyword(keyword) {
+    document.getElementById('searchKeyword').value = keyword;
+    document.getElementById('jobSearchForm').dispatchEvent(new Event('submit'));
+}
+
+// 页面加载完成后初始化
+$(document).ready(function() {
+    // 绑定搜索表单事件
+    $('#jobSearchForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const keyword = $('#searchKeyword').val().trim();
+        const location = $('#searchLocation').val().trim();
+        const company = $('#searchCompany').val().trim();
+        
+        if (!keyword) {
+            Utils.showNotification('请输入职位关键词', 'warning');
+            return;
+        }
+        
+        // 显示加载状态
+        $('#jobResults').hide();
+        $('#loadingState').show();
+        
+        // 执行搜索
+        JobSearchManager.searchJobs(keyword, location, company).finally(() => {
+            $('#loadingState').hide();
+            $('#jobResults').show();
+        });
+    });
+});
+</script>
+{% endblock %} 

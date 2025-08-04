@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block title %}智能对话 - JobSeek Agent{% endblock %}
+
+{% block extra_css %}
+<style>
+.chat-container {
+    height: 70vh;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    background-color: #f8f9fa;
+}
+
+.message {
+    margin: 10px;
+    padding: 10px 15px;
+    border-radius: 15px;
+    max-width: 70%;
+    word-wrap: break-word;
+}
+
+.user-message {
+    background-color: #007bff;
+    color: white;
+    margin-left: auto;
+}
+
+.assistant-message {
+    background-color: white;
+    border: 1px solid #dee2e6;
+}
+
+.typing-indicator {
+    display: none;
+    padding: 10px 15px;
+    margin: 10px;
+    background-color: white;
+    border: 1px solid #dee2e6;
+    border-radius: 15px;
+    max-width: 70%;
+}
+
+.typing-dots {
+    display: inline-block;
+}
+
+.typing-dots::after {
+    content: '';
+    animation: typing 1.5s infinite;
+}
+
+@keyframes typing {
+    0%, 20% { content: ''; }
+    40% { content: '.'; }
+    60% { content: '..'; }
+    80%, 100% { content: '...'; }
+}
+
+.chat-input-container {
+    border-top: 1px solid #dee2e6;
+    background-color: white;
+    padding: 15px;
+}
+
+.suggestion-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.suggestion-chip {
+    background-color: #e9ecef;
+    border: none;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.suggestion-chip:hover {
+    background-color: #007bff;
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-comments me-2"></i>
+                    智能对话助手
+                </h5>
+            </div>
+            
+            <div class="card-body p-0">
+                <!-- Chat Messages -->
+                <div class="chat-container" id="chatContainer">
+                    <div class="message assistant-message">
+                        <strong>JobSeek Agent:</strong><br>
+                        您好！我是您的智能求职助手。我可以帮助您：
+                        <ul class="mb-0 mt-2">
+                            <li>搜索和分析职位信息</li>
+                            <li>提供简历优化建议</li>
+                            <li>生成求职信和跟进邮件</li>
+                            <li>分析就业市场趋势</li>
+                            <li>提供求职策略建议</li>
+                        </ul>
+                        <br>
+                        请告诉我您需要什么帮助？
+                    </div>
+                </div>
+                
+                <!-- Typing Indicator -->
+                <div class="typing-indicator" id="typingIndicator">
+                    <strong>JobSeek Agent:</strong> 正在思考<span class="typing-dots"></span>
+                </div>
+                
+                <!-- Chat Input -->
+                <div class="chat-input-container">
+                    <!-- Suggestion Chips -->
+                    <div class="suggestion-chips" id="suggestionChips">
+                        <button class="suggestion-chip" onclick="sendSuggestion('帮我搜索Python开发工程师的职位')">
+                            搜索Python职位
+                        </button>
+                        <button class="suggestion-chip" onclick="sendSuggestion('分析我的简历并提供优化建议')">
+                            简历优化
+                        </button>
+                        <button class="suggestion-chip" onclick="sendSuggestion('生成一封求职信')">
+                            生成求职信
+                        </button>
+                        <button class="suggestion-chip" onclick="sendSuggestion('分析当前AI行业的就业市场')">
+                            市场分析
+                        </button>
+                    </div>
+                    
+                    <!-- Input Form -->
+                    <form id="chatForm" class="d-flex gap-2">
+                        <input type="text" 
+                               class="form-control" 
+                               id="messageInput" 
+                               placeholder="输入您的问题..."
+                               autocomplete="off">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Session Info -->
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-info-circle me-2"></i>
+                            会话信息
+                        </h6>
+                        <p class="card-text small text-muted mb-2">
+                            会话ID: <span id="sessionId">-</span>
+                        </p>
+                        <p class="card-text small text-muted mb-2">
+                            消息数量: <span id="messageCount">1</span>
+                        </p>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="clearSession()">
+                            <i class="fas fa-trash me-1"></i>清理会话
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-lightbulb me-2"></i>
+                            使用提示
+                        </h6>
+                        <ul class="card-text small text-muted mb-0">
+                            <li>描述您的技能和经验</li>
+                            <li>指定目标职位和地点</li>
+                            <li>上传简历进行分析</li>
+                            <li>询问市场趋势和薪资</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 聊天页面专用JavaScript
+let sessionId = null;
+let messageCount = 1;
+
+$(document).ready(function() {
+    // 先加载历史对话，如果有历史对话则使用最后一个session_id
+    loadConversationHistory();
+    
+    // 如果没有历史对话，则生成新的会话ID
+    setTimeout(function() {
+        if (!sessionId) {
+            sessionId = generateSessionId();
+            $('#sessionId').text(sessionId);
+        }
+    }, 1000);
+    
+    // 绑定表单提交事件
+    $('#chatForm').on('submit', function(e) {
+        e.preventDefault();
+        sendMessage();
+    });
+    
+    // 绑定回车键事件
+    $('#messageInput').on('keypress', function(e) {
+        if (e.which === 13) {
+            sendMessage();
+        }
+    });
+    
+    // 自动聚焦输入框
+    $('#messageInput').focus();
+});
+
+function loadConversationHistory() {
+    // 加载用户的历史对话
+    $.ajax({
+        url: '/api/conversations/1',
+        method: 'GET',
+        success: function(response) {
+            if (response.conversations && response.conversations.length > 0) {
+                // 清空当前聊天记录
+                $('#chatContainer').empty();
+                
+                // 按时间排序对话
+                const sortedConversations = response.conversations.sort((a, b) => 
+                    new Date(a.timestamp) - new Date(b.timestamp)
+                );
+                
+                // 添加历史对话
+                sortedConversations.forEach(function(conv) {
+                    addMessage(conv.message, 'user');
+                    addMessage(conv.response, 'assistant');
+                    messageCount += 2;
+                });
+                
+                // 更新消息计数
+                $('#messageCount').text(messageCount);
+                
+                // 滚动到底部
+                scrollToBottom();
+                
+                // 显示历史对话加载提示
+                if (sortedConversations.length > 0) {
+                    const lastSession = sortedConversations[sortedConversations.length - 1].session_id;
+                    $('#sessionId').text(lastSession);
+                    sessionId = lastSession;
+                }
+            }
+        },
+        error: function() {
+            console.log('加载历史对话失败');
+        }
+    });
+}
+
+function generateSessionId() {
+    return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+}
+
+function sendMessage() {
+    const message = $('#messageInput').val().trim();
+    if (!message) return;
+    
+    // 添加用户消息
+    addMessage(message, 'user');
+    
+    // 清空输入框
+    $('#messageInput').val('');
+    
+    // 显示打字指示器
+    showTypingIndicator();
+    
+    // 发送消息到服务器
+    $.ajax({
+        url: '/api/chat',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            message: message,
+            session_id: sessionId,
+            user_id: 1
+        }),
+        success: function(response) {
+            hideTypingIndicator();
+            if (response.status === 'success') {
+                addMessage(response.response, 'assistant');
+                sessionId = response.session_id;
+                $('#sessionId').text(sessionId);
+            } else {
+                addMessage('抱歉，处理您的请求时出现了错误。', 'assistant');
+            }
+        },
+        error: function() {
+            hideTypingIndicator();
+            addMessage('抱歉，网络连接出现问题，请稍后重试。', 'assistant');
+        }
+    });
+}
+
+function sendSuggestion(text) {
+    // 直接发送建议文本，不通过输入框
+    if (!text) return;
+    
+    // 添加用户消息
+    addMessage(text, 'user');
+    
+    // 显示打字指示器
+    showTypingIndicator();
+    
+    // 发送消息到服务器
+    $.ajax({
+        url: '/api/chat',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            message: text,
+            session_id: sessionId,
+            user_id: 1
+        }),
+        success: function(response) {
+            hideTypingIndicator();
+            if (response.status === 'success') {
+                addMessage(response.response, 'assistant');
+                sessionId = response.session_id;
+                $('#sessionId').text(sessionId);
+            } else {
+                addMessage('抱歉，处理您的请求时出现了错误。', 'assistant');
+            }
+        },
+        error: function() {
+            hideTypingIndicator();
+            addMessage('抱歉，网络连接出现问题，请稍后重试。', 'assistant');
+        }
+    });
+}
+
+function addMessage(content, sender) {
+    const messageDiv = $('<div>').addClass('message');
+    const senderClass = sender === 'user' ? 'user-message' : 'assistant-message';
+    const senderName = sender === 'user' ? '您' : 'JobSeek Agent';
+    
+    messageDiv.addClass(senderClass);
+    messageDiv.html(`<strong>${senderName}:</strong><br>${content}`);
+    
+    $('#chatContainer').append(messageDiv);
+    scrollToBottom();
+    
+    messageCount++;
+    $('#messageCount').text(messageCount);
+}
+
+function showTypingIndicator() {
+    $('#typingIndicator').show();
+    scrollToBottom();
+}
+
+function hideTypingIndicator() {
+    $('#typingIndicator').hide();
+}
+
+function scrollToBottom() {
+    const container = document.getElementById('chatContainer');
+    container.scrollTop = container.scrollHeight;
+}
+
+function clearSession() {
+    if (confirm('确定要清理当前会话吗？这将清除所有对话历史。')) {
+        $.ajax({
+            url: `/api/session/${sessionId}`,
+            method: 'DELETE',
+            success: function() {
+                // 重新生成会话ID
+                sessionId = generateSessionId();
+                $('#sessionId').text(sessionId);
+                
+                // 清空聊天记录
+                $('#chatContainer').empty();
+                
+                // 添加欢迎消息
+                addMessage(`您好！我是您的智能求职助手。我可以帮助您：
+                <ul class="mb-0 mt-2">
+                    <li>搜索和分析职位信息</li>
+                    <li>提供简历优化建议</li>
+                    <li>生成求职信和跟进邮件</li>
+                    <li>分析就业市场趋势</li>
+                    <li>提供求职策略建议</li>
+                </ul>
+                <br>
+                请告诉我您需要什么帮助？`, 'assistant');
+                
+                messageCount = 1;
+                $('#messageCount').text(messageCount);
+            },
+            error: function() {
+                alert('清理会话失败，请稍后重试。');
+            }
+        });
+    }
+}
+</script>
+{% endblock %} 

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}JobSeek Agent - 智能求职助手{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Hero Section -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-robot me-3"></i>
+                JobSeek Agent
+            </h1>
+            <p class="lead text-muted mb-4">
+                智能求职助手，助您找到理想工作
+            </p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="/chat" class="btn btn-primary btn-lg">
+                    <i class="fas fa-comments me-2"></i>开始对话
+                </a>
+                <a href="/jobs" class="btn btn-outline-primary btn-lg">
+                    <i class="fas fa-search me-2"></i>搜索职位
+                </a>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                            <i class="fas fa-comments fa-2x text-primary"></i>
+                        </div>
+                        <h5 class="card-title">智能对话</h5>
+                        <p class="card-text text-muted">
+                            基于AI的智能对话系统，为您提供个性化的求职建议和指导
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                            <i class="fas fa-search fa-2x text-success"></i>
+                        </div>
+                        <h5 class="card-title">职位搜索</h5>
+                        <p class="card-text text-muted">
+                            智能搜索和分析职位信息，帮您找到最适合的工作机会
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="bg-warning bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                            <i class="fas fa-file-alt fa-2x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">简历优化</h5>
+                        <p class="card-text text-muted">
+                            智能分析和优化简历，提高您的求职成功率
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-chart-line me-2 text-info"></i>
+                            市场分析
+                        </h5>
+                        <p class="card-text text-muted">
+                            了解当前就业市场趋势，掌握行业动态
+                        </p>
+                        <a href="/dashboard" class="btn btn-outline-info">
+                            <i class="fas fa-arrow-right me-1"></i>查看分析
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-envelope me-2 text-danger"></i>
+                            邮件助手
+                        </h5>
+                        <p class="card-text text-muted">
+                            自动生成求职信和跟进邮件，提升沟通效率
+                        </p>
+                        <a href="/chat" class="btn btn-outline-danger">
+                            <i class="fas fa-arrow-right me-1"></i>开始使用
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <h4 class="text-center mb-4">平台数据</h4>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="h2 text-primary mb-1" id="totalJobs">0</div>
+                            <div class="text-muted">职位总数</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="h2 text-success mb-1" id="activeUsers">0</div>
+                            <div class="text-muted">活跃用户</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="h2 text-warning mb-1" id="successRate">0%</div>
+                            <div class="text-muted">成功率</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="h2 text-info mb-1" id="avgSalary">0k</div>
+                            <div class="text-muted">平均薪资</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // 加载统计数据
+    loadStatistics();
+    
+    function loadStatistics() {
+        // 模拟数据加载
+        setTimeout(function() {
+            $('#totalJobs').text('1,234');
+            $('#activeUsers').text('567');
+            $('#successRate').text('85%');
+            $('#avgSalary').text('15k');
+        }, 1000);
+    }
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}数据统计 - JobSeek Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <!-- 统计卡片 -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body text-center">
+                        <div class="stat-number text-primary" id="totalJobs">0</div>
+                        <div class="stat-label">职位总数</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body text-center">
+                        <div class="stat-number text-success" id="recentJobs">0</div>
+                        <div class="stat-label">新增职位</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body text-center">
+                        <div class="stat-number text-warning" id="avgSalary">0k</div>
+                        <div class="stat-label">平均薪资</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body text-center">
+                        <div class="stat-number text-info" id="activeUsers">0</div>
+                        <div class="stat-label">活跃用户</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-chart-pie me-2"></i>
+                            职位分布
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="jobDistributionChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-chart-line me-2"></i>
+                            薪资趋势
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="salaryTrendChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 热门职位 -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-warning text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-fire me-2"></i>
+                            热门职位
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>职位名称</th>
+                                        <th>公司数量</th>
+                                        <th>平均薪资</th>
+                                        <th>需求热度</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="popularJobsTable">
+                                    <!-- 动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 市场分析 -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-industry me-2"></i>
+                            行业分析
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="industryAnalysis">
+                            <!-- 动态加载 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-danger text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-map-marker-alt me-2"></i>
+                            地区分布
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="locationAnalysis">
+                            <!-- 动态加载 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// 图表实例
+let jobDistributionChart = null;
+let salaryTrendChart = null;
+
+// 页面加载完成后初始化
+$(document).ready(function() {
+    loadDashboardData();
+});
+
+// 加载仪表板数据
+async function loadDashboardData() {
+    try {
+        // 显示加载状态
+        Utils.showNotification('正在加载数据...', 'info');
+        
+        // 获取统计数据
+        const stats = await API.getJobStatistics();
+        
+        // 更新统计卡片
+        updateStatCards(stats);
+        
+        // 创建图表
+        createCharts(stats);
+        
+        // 加载热门职位
+        loadPopularJobs(stats);
+        
+        // 加载市场分析
+        loadMarketAnalysis();
+        
+        Utils.showNotification('数据加载完成', 'success');
+    } catch (error) {
+        Utils.showNotification('数据加载失败', 'error');
+        console.error('加载仪表板数据失败:', error);
+    }
+}
+
+// 更新统计卡片
+function updateStatCards(stats) {
+    $('#totalJobs').text(stats.total_jobs || 0);
+    $('#recentJobs').text(stats.recent_jobs || 0);
+    $('#avgSalary').text('15k'); // 模拟数据
+    $('#activeUsers').text('567'); // 模拟数据
+}
+
+// 创建图表
+function createCharts(stats) {
+    // 职位分布饼图
+    const jobDistributionCtx = document.getElementById('jobDistributionChart').getContext('2d');
+    jobDistributionChart = new Chart(jobDistributionCtx, {
+        type: 'pie',
+        data: {
+            labels: ['技术开发', '产品设计', '运营管理', '市场销售', '其他'],
+            datasets: [{
+                data: [40, 20, 15, 15, 10],
+                backgroundColor: [
+                    '#007bff',
+                    '#28a745',
+                    '#ffc107',
+                    '#dc3545',
+                    '#6c757d'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+    
+    // 薪资趋势线图
+    const salaryTrendCtx = document.getElementById('salaryTrendChart').getContext('2d');
+    salaryTrendChart = new Chart(salaryTrendCtx, {
+        type: 'line',
+        data: {
+            labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+            datasets: [{
+                label: '平均薪资 (k)',
+                data: [12, 13, 14, 15, 16, 17],
+                borderColor: '#28a745',
+                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// 加载热门职位
+function loadPopularJobs(stats) {
+    const popularJobs = stats.popular_positions || [
+        { title: 'Python开发工程师', count: 45, avg_salary: '18k', demand: '高' },
+        { title: 'Java开发工程师', count: 38, avg_salary: '16k', demand: '高' },
+        { title: '前端开发工程师', count: 32, avg_salary: '15k', demand: '中' },
+        { title: '产品经理', count: 28, avg_salary: '20k', demand: '高' },
+        { title: '数据分析师', count: 25, avg_salary: '14k', demand: '中' }
+    ];
+    
+    const tableBody = $('#popularJobsTable');
+    tableBody.empty();
+    
+    popularJobs.forEach(job => {
+        const demandClass = job.demand === '高' ? 'badge-success' : 'badge-warning';
+        const row = `
+            <tr>
+                <td>${job.title}</td>
+                <td>${job.count}</td>
+                <td>${job.avg_salary}</td>
+                <td><span class="badge ${demandClass}">${job.demand}</span></td>
+            </tr>
+        `;
+        tableBody.append(row);
+    });
+}
+
+// 加载市场分析
+function loadMarketAnalysis() {
+    // 行业分析
+    const industryAnalysis = `
+        <div class="mb-3">
+            <h6 class="text-primary">互联网/科技</h6>
+            <div class="progress mb-2">
+                <div class="progress-bar bg-primary" style="width: 45%">45%</div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <h6 class="text-success">金融/银行</h6>
+            <div class="progress mb-2">
+                <div class="progress-bar bg-success" style="width: 25%">25%</div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <h6 class="text-warning">制造业</h6>
+            <div class="progress mb-2">
+                <div class="progress-bar bg-warning" style="width: 20%">20%</div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <h6 class="text-info">其他行业</h6>
+            <div class="progress mb-2">
+                <div class="progress-bar bg-info" style="width: 10%">10%</div>
+            </div>
+        </div>
+    `;
+    $('#industryAnalysis').html(industryAnalysis);
+    
+    // 地区分布
+    const locationAnalysis = `
+        <div class="mb-3">
+            <h6 class="text-primary">北京</h6>
+            <div class="progress mb-2">
+                <div class="progress-bar bg-primary" style="width: 35%">35%</div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <h6 class="text-success">上海</h6>
+            <div class="progress mb-2">
+                <div class="progress-bar bg-success" style="width: 30%">30%</div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <h6 class="text-warning">深圳</h6>
+            <div class="progress mb-2">
+                <div class="progress-bar bg-warning" style="width: 20%">20%</div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <h6 class="text-info">其他城市</h6>
+            <div class="progress mb-2">
+                <div class="progress-bar bg-info" style="width: 15%">15%</div>
+            </div>
+        </div>
+    `;
+    $('#locationAnalysis').html(locationAnalysis);
+}
+</script>
+{% endblock %} 
